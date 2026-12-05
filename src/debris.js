@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { cutGround } from './holes.js';
 
 const G = 9.8, OBJ_CAP = 110, OBJ_SHADOWS = 60; // whole objects (each a draw call, two with its shadow): a busy storm threw hundreds of cars
-const M = { FREE: 0, ORBIT: 1, FLY: 2, REST: 3, FLOAT: 4, LIFT: 5, SINK: 6 };
+const M = { FREE: 0, ORBIT: 1, FLY: 2, REST: 3, FLOAT: 4, LIFT: 5, SINK: 6, TOPPLE: 7 };
+const _tq = new THREE.Quaternion(), _ta = new THREE.Vector3(), _tv = new THREE.Vector3();
 export { M as DEBRIS_MODE };
 
 // one step of a fall into a black hole: the spiral tightens and speeds up; returns [x, y, z, distance to the centre]
@@ -70,9 +71,9 @@ export class Debris {
     }
     if (this.objs.length >= OBJ_SHADOWS) o.traverse(m => { m.castShadow = false; }); // past that, no shadows for the newcomers
     this.scene.add(o);
-    const d = { o, mode: { orbit: M.ORBIT, fly: M.FLY, float: M.FLOAT, lift: M.LIFT, sink: M.SINK, rest: M.REST }[mode], t: 0, vort: opts.vort ?? -1,
+    const d = { o, mode: { orbit: M.ORBIT, fly: M.FLY, float: M.FLOAT, lift: M.LIFT, sink: M.SINK, rest: M.REST, topple: M.TOPPLE }[mode], t: 0, vort: opts.vort ?? -1,
       v: new THREE.Vector3(...(opts.v || [0, 0, 0])), w: new THREE.Vector3((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4),
-      hold: opts.hold ?? 2.5, dur: opts.dur ?? 2.5, dir: opts.dir ?? Math.random() * 6.28, h: opts.h ?? 10, base: o.position.clone(), s0: o.scale.clone(), onDone: opts.onDone, a: 0, hy: 0, life: opts.life ?? 25 };
+      hold: opts.hold ?? 2.5, dur: opts.dur ?? 2.5, dir: opts.dir ?? Math.random() * 6.28, h: opts.h ?? 10, base: o.position.clone(), s0: o.scale.clone(), onDone: opts.onDone, onLand: opts.onLand, half: opts.half ?? 4, a: 0, hy: 0, life: opts.life ?? 25 };
     if (d.mode === M.ORBIT) { const vt = this.vortices[d.vort]; d.a = Math.atan2(o.position.z - vt.z, o.position.x - vt.x); d.hy = vt.H * (0.1 + Math.random() * 0.35); }
     this.objs.push(d);
     return d;
@@ -140,6 +141,11 @@ export class Debris {
         const sc = 1 - k * 0.94; o.scale.set(d.s0.x * sc, d.s0.y * sc, d.s0.z * sc);
         if (vt && vt.alive) { const f = Math.min(1, h * 1.6), l = leanK(vt, o.position.y); o.position.x += (vt.x + (vt.lx || 0) * l - o.position.x) * f; o.position.z += (vt.z + (vt.lz || 0) * l - o.position.z) * f; }
         if (k >= 1) { this.drop(n); continue; }
+      } else if (d.mode === M.TOPPLE) { // toppled (a hero out of it at full speed): over about its far foot the way the hero went, faster and faster, then into the ground in dust
+        const k = Math.min(1, d.t / d.dur), a = Math.min(1.5, 1.5 * k * k), ux = -Math.sin(d.dir), uz = Math.cos(d.dir); _ta.set(uz, 0, -ux); _tq.setFromAxisAngle(_ta, a); o.quaternion.copy(_tq);
+        _tv.set(-ux * d.half, 0, -uz * d.half).applyQuaternion(_tq); o.position.set(d.base.x + ux * d.half + _tv.x, d.base.y + _tv.y - (d.t > d.dur ? (d.t - d.dur) * 6 : 0), d.base.z + uz * d.half + _tv.z);
+        if (k >= 1 && !d.landed) { d.landed = true; if (d.onLand) d.onLand(); }
+        if (d.t > d.dur + 1.6) { if (d.onDone) d.onDone(); this.drop(n); continue; }
       } else if (d.mode === M.SINK) { // collapse: shudder, lean, drop into a cloud of dust
         const k = Math.min(1, d.t / d.dur);
         const lean = Math.min(1, k * 1.6) * 0.28;

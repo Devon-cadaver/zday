@@ -572,7 +572,7 @@ export class Flight {
     for (let i = 1; i <= n; i++) {
       const sx = px + (x - px) * i / n, sy = py + (y - py) * i / n, sz = pz + (z - pz) * i / n;
       let inK = -1; city.buildingsNear(sx, sz, R, (k, d, b) => { if (inK < 0 && sy < b.roofY + 0.8 - lift) inK = k; });
-      if (inK === this.inB) { if (inK >= 0 && this.inside) this.inside.step(sx, sy, sz, Math.cos(this.yaw), -Math.sin(this.yaw)); continue; }
+      if (inK === this.inB) { if (inK >= 0 && !this.inside && this.speed < 12) { this.inside = new Interior(this.g.disasters, inK, sx, sy, sz, Math.cos(this.yaw), -Math.sin(this.yaw)); for (const m of this.holes || []) if (m.userData.k === inK) this.inside.g.attach(m); } /* stopped in it to fight or float: now its floors and furniture show (interior.js) */ if (inK >= 0 && this.inside) this.inside.step(sx, sy, sz, Math.cos(this.yaw), -Math.sin(this.yaw)); if (inK >= 0) this.thruV = Math.max(this.thruV || 0, this.speed); continue; }
       if (this.inB >= 0) this.burstOut(this.inB, sx, sy, sz);
       if (inK >= 0) this.burstIn(inK, sx, sy, sz);
       this.inB = inK;
@@ -583,25 +583,31 @@ export class Flight {
     const g = this.g, b = g.city.buildings[k], fx = Math.cos(this.yaw), fz = -Math.sin(this.yaw), col = wallHex(b);
     for (let i = 0; i < 18; i++) { const s = 0.3 + Math.random() * 0.7, v = 4 + Math.random() * 8, r = Math.random(); g.disasters.debris.add(x, y + (Math.random() - 0.5) * 3, z, s, s * 0.6, s, r < 0.5 ? col : r < 0.75 ? 0xeefcff : 0x8a8478, 'fly', { v: [-fx * v + (Math.random() - 0.5) * 7, 1 + Math.random() * 5, -fz * v + (Math.random() - 0.5) * 7] }); } // back out of the hole, toward the camera
     g.fire.dustCloud(x, z, 4, Math.min(b.top - b.baseY, y + 5));
-    this.dropInside(); this.inside = new Interior(g.disasters, k, x, y, z, fx, fz); this.inside.step(x, y, z, fx, fz); // its floors and furniture, from here on (interior.js)
+    this.dropInside(); this.holeAt(k, x, y, z, -fx, -fz); this.thruV = this.speed; // a dark hole where she went in; the inside is shown only if she stops in it (plough) (Sean, 2026-12-05)
     sfx('crash', x, y, z, { gain: 0.9 }); sfx('glass', x, y, z, { gain: 0.6 });
     this.punch = 0.4; g.shake = Math.max(g.shake || 0, 0.2);
     LAB.stats.scared += g.people.scare(x, z, 25, 0.8);
   }
+  // a hole in the wall where she broke through: a dark ragged disc on the face, facing (nx, nz), at the wall of building k nearest (x, z); kept with the building until it comes down
+  holeAt(k, x, y, z, nx, nz) { const g = this.g, b = g.city.buildings[k]; if (!b) return; let px = x, pz = z; const ex = nx > 0 ? b.x1 : b.x0, ez = nz > 0 ? b.z1 : b.z0, tx = Math.abs(nx) > 1e-3 ? (ex - x) / nx : 1e9, tz = Math.abs(nz) > 1e-3 ? (ez - z) / nz : 1e9, t = Math.min(tx, tz); if (t < 30) { px = x + nx * (t + 0.08); pz = z + nz * (t + 0.08); } const hx = tx <= tz, R = 1.9 + Math.random() * 0.5, geo = new THREE.CircleGeometry(R, 9); { const p = geo.attributes.position; for (let i = 1; i < p.count; i++) { const f = 0.75 + Math.random() * 0.5; p.setXY(i, p.getX(i) * f, p.getY(i) * f); } }
+    const m = new THREE.Mesh(geo, this.holeMat || (this.holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0907, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, fog: true }))); m.position.set(px, Math.max(b.baseY + 1.6, Math.min(y, b.roofY - 1)), pz); m.rotation.y = hx ? (nx > 0 ? Math.PI / 2 : -Math.PI / 2) : (nz > 0 ? 0 : Math.PI); m.userData.k = k; this.g.disasters.ctx.scene.add(m); (this.holes = this.holes || []).push(m); if (this.holes.length > 12) { const o = this.holes.shift(); if (o.parent) o.parent.remove(o); o.geometry.dispose(); } }
   burstOut(k, x, y, z) {
     const g = this.g, D = g.disasters, b = g.city.buildings[k]; if (g.city.dead[k]) return;
     const fx = Math.cos(this.yaw), fz = -Math.sin(this.yaw), hgt = b.top - b.baseY, col = wallHex(b), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, w = b.x1 - b.x0, d = b.z1 - b.z0;
-    D.blowWindows(k, fx, fz, 1.2);
-    for (let i = 0; i < 22; i++) { const s = 0.35 + Math.random() * 0.9, v = 8 + Math.random() * 12; D.debris.add(x, y + (Math.random() - 0.5) * 3, z, s, s * 0.6, s, Math.random() < 0.65 ? col : 0x8a8478, 'fly', { v: [fx * v + (Math.random() - 0.5) * 6, 1 + Math.random() * 6, fz * v + (Math.random() - 0.5) * 6] }); } // out ahead of the hero
+    const top = (this.P && this.P.max ? this.P.max : 50) * 1.15, v = Math.max(this.speed || 0, this.thruV || 0), sk = Math.max(0.15, Math.min(1, v / top)), full = this.boosting || sk >= 0.92; this.thruV = 0; // how fast she came out: the blast, and whether it topples (Sean, 2026-12-05)
+    this.holeAt(k, x - fx * 0.5, y, z - fz * 0.5, fx, fz); D.blowWindows(k, fx, fz, 1.2 + sk);
+    for (let i = 0, n = Math.round(4 + 8 * sk); i < n; i++) { const q = Math.random(); g.fire.burst(x + fx * q * 6 * sk + (Math.random() - 0.5) * 3, y + (Math.random() - 0.5) * 3, z + fz * q * 6 * sk + (Math.random() - 0.5) * 3, 8 + Math.round(8 * sk), 1.2 + 1.7 * sk); } // the blast out the far side, as big as her speed
+    D.flash(0.08 + 0.2 * sk); if (sk > 0.45) sfx('boomBig', x, y, z, { gain: 0.6 + 0.5 * sk });
+    for (let i = 0; i < Math.round(14 + 24 * sk); i++) { const s = 0.35 + Math.random() * 0.9, v = 8 + Math.random() * 12; D.debris.add(x, y + (Math.random() - 0.5) * 3, z, s, s * 0.6, s, Math.random() < 0.65 ? col : 0x8a8478, 'fly', { v: [fx * v + (Math.random() - 0.5) * 6, 1 + Math.random() * 6, fz * v + (Math.random() - 0.5) * 6] }); } // out ahead of the hero
     sfx('crash', x, y, z, { gain: 1, rate: 0.8 }); g.shake = Math.max(g.shake || 0, 0.45);
-    if (hgt < 30 && Math.random() < 0.4) { // a low one blows up
+    if (false) { // (was: a low one blew up at random; the blast now goes with her speed)
       for (let i = 0; i < 6; i++) g.fire.burst(cx + (Math.random() - 0.5) * w * 0.7, b.baseY + hgt * (0.2 + Math.random() * 0.6), cz + (Math.random() - 0.5) * d * 0.7, 16, 2.6 + Math.random());
       for (let i = 0; i < 24; i++) { const a = Math.random() * 6.28, s = 0.4 + Math.random() * 1.0, v = 10 + Math.random() * 14; D.debris.add(cx, b.baseY + hgt * (0.3 + Math.random() * 0.5), cz, s, s * 0.6, s, Math.random() < 0.6 ? col : 0x3a3430, 'fly', { v: [Math.cos(a) * v, 4 + Math.random() * 10, Math.sin(a) * v] }); }
       sfx('boomBig', cx, b.baseY + hgt * 0.5, cz, { gain: 0.9 }); g.shake = Math.max(g.shake, 0.9);
       LAB.stats.scared += g.people.scare(cx, cz, 60, 1);
     }
-    const shell = this.inside && this.inside.k === k ? this.inside.take() : null; this.inside = null; LAB.stats.buildings++;
-    D.destroyBuilding(k, 'collapse', { dir: Math.atan2(-fx, fz), spare: true, noCrush: true, shell }); // leaning over the way the hero went, floors and all
+    const shell = this.inside && this.inside.k === k ? this.inside.take() : null; this.inside = null; LAB.stats.buildings++; const attach = (this.holes || []).filter((m) => m.userData.k === k && m.parent && !(shell && m.parent === shell)); this.holes = (this.holes || []).filter((m) => m.userData.k !== k); LAB.stats.scared += g.people.scare(x, z, 40 + 40 * sk, 1);
+    D.destroyBuilding(k, full ? 'topple' : 'collapse', { dir: Math.atan2(-fx, fz), spare: true, noCrush: true, shell, attach }); // at full speed toppled over the way she went, else down where it stands leaning that way; its holes go with it
     if (this.storm && this.storm.smashed) this.storm.smashed(hgt);
   }
   // the inside of a building the hero never came out of (knocked down in it, landed): it comes down anyway

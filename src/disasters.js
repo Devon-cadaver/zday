@@ -240,6 +240,11 @@ export class Disasters {
       }
       if (!opts.noRubble) city.addRubble(k, 0.7);
     } else {
+      if (opts.attach) { shell.updateMatrixWorld(true); for (const m of opts.attach) shell.attach(m); } // what goes with it: the hero's holes in its walls
+      if (how === 'topple') { fall = opts.dir ?? Math.random() * 6.28; const ux = -Math.sin(fall), uz = Math.cos(fall), half = Math.abs(ux) * w / 2 + Math.abs(uz) * d / 2, lx = cx + ux * (half + hgt * 0.5), lz = cz + uz * (half + hgt * 0.5);
+        dbr.addObject(shell, 'topple', { dur: 1.5 + Math.min(1.2, hgt * 0.02), h: hgt, dir: fall, half, onLand: () => { fire.dustCloud(lx, lz, Math.max(w, d) * 0.7 + hgt * 0.25, Math.max(8, Math.max(w, d))); this.shake(0.9); this.flash && this.flash(0.06); if (!opts.noCrush) people.crushNear(lx, lz, hgt * 0.5); for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, sp = 4 + Math.random() * 8, s = 0.6 + Math.random() * 1.6; dbr.add(lx + (Math.random() - 0.5) * hgt * 0.6 * Math.abs(ux) , 1, lz + (Math.random() - 0.5) * hgt * 0.6 * Math.abs(uz), s, s * 0.6, s, Math.random() < 0.7 ? hex : 0x6a6660, 'fly', { v: [Math.cos(a) * sp, 3 + Math.random() * 6, Math.sin(a) * sp] }); } }, onDone: () => { if (!opts.noRubble) city.addRubble(k, 0.75); } });
+        fire.dustCloud(cx, cz, Math.max(w, d) * 0.5, hgt * 0.4); this.shake(0.4);
+      } else {
       const dur = 2.2 + Math.random() * 1.4; fall = opts.dir ?? Math.random() * 6.28;
       dbr.addObject(shell, 'sink', { dur, h: hgt + 2, dir: fall, onDone: () => { if (!opts.noRubble) city.addRubble(k, 0.75); } });
       fire.dustCloud(cx, cz, Math.max(w, d) * 0.6, hgt);
@@ -249,6 +254,7 @@ export class Disasters {
       }
       if (!opts.noCrush) people.crushNear(cx, cz, Math.max(w, d) * 0.5 + 4);
       this.shake(0.35);
+      }
     }
     this.stats.buildings++;
     this.emit({ type: 'collapse', k, how, x: cx, z: cz, fall });
