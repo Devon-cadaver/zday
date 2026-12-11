@@ -45,8 +45,8 @@ function banner(girls) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
   x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, 512, 128);
   x.font = '900 62px Impact, Futura-CondensedExtraBold, "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = girls ? '#efe9df' : '#7a0d12'; x.fillText('MY LITTLE DISASTER', 259, 68);
-  x.fillStyle = girls ? '#ff4fa3' : '#efe9df'; x.fillText('MY LITTLE DISASTER', 256, 64);
+  x.fillStyle = girls ? '#efe9df' : '#7a0d12'; x.fillText('POCKET HEROES', 259, 68);
+  x.fillStyle = girls ? '#ff4fa3' : '#efe9df'; x.fillText('POCKET HEROES', 256, 64);
   for (let i = 0; i < 26; i++) { const px = 30 + Math.random() * 452, w = 2 + Math.random() * 3; x.fillStyle = girls ? '#ff4fa3' : '#efe9df'; x.fillRect(px, 80 + Math.random() * 6, w, 6 + Math.random() * 22); } // dripping
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }

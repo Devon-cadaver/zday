@@ -2,6 +2,7 @@
 // simulation, follow camera. Modes plug in: Commander (send help to the city),
 // Be The Disaster (drive one yourself) and Sandbox (drop zombies and disasters).
 import { openStation } from './radiobox.js';
+import { LOGO } from './logo.js';
 import { fightSpeedName, cycleFightSpeed } from './kit.js';
 import { openLevels } from './levelmenu.js';
 import { openMoves } from './movesmenu.js';
@@ -139,6 +140,7 @@ body.zd-flying #zd-toast{left:calc(50% + 28px);max-width:calc(100vw - 180px)}
 #zd-menu .own-go{min-width:64px;min-height:44px}
 #zd-menu .ufo .rim::after,#zd-menu .ufo .orbfire::after{content:'';position:absolute;inset:-12px -6px}
 #zd-menu .mhead .mt{flex:1;text-align:left;font-weight:800;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zd-menu .mtitle h1 svg{display:block;width:min(70vw,300px);height:auto;margin:0 auto;filter:drop-shadow(0 0 14px rgba(255,79,163,.45))} /* the logo (logo.js) */
 #zd-menu h1{margin:0;white-space:nowrap;font:900 24px/1 Impact,Futura-CondensedExtraBold,\"Arial Black\",sans-serif;letter-spacing:.04em;color:#f4eee4;text-shadow:3px 3px 0 #7a0d12,0 0 22px rgba(255,79,163,.55)} /* the PLAY screen's logo */
 #zd-menu .tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:2px 0 14px}
 #zd-menu .rank{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin:0 0 6px}
@@ -619,7 +621,7 @@ export class Game {
         '<div class="btns back"><button class="zd-btn" type="button" data-go="main">Back</button></div>';
     }
     this.stopRoster(); this.menuPanel = panel;
-    this.menu.innerHTML = '<div class="mtitle"><h1>MY LITTLE DISASTER</h1><div class="tag">Save it, wreck it, or sit back and bet on it!</div>' + legendTop + '</div><div class="box' + (panel === 'roster' ? ' tall' : panel === 'main' ? ' saucer' : '') + '">' + head + '<div class="mbody">' + body + '</div></div>';
+    this.menu.innerHTML = '<div class="mtitle"><h1 aria-label="Pocket Heroes">' + LOGO + '</h1><div class="tag">Save it, wreck it, or sit back and bet on it!</div>' + legendTop + '</div><div class="box' + (panel === 'roster' ? ' tall' : panel === 'main' ? ' saucer' : '') + '">' + head + '<div class="mbody">' + body + '</div></div>';
     if (panel === 'roster') {
       const cv = document.createElement('canvas'); cv.className = 'rgl'; this.menu.appendChild(cv);
       import('./roster.js').then(m => { if (!cv.isConnected) return; const sec = this.menu.querySelector('.rsec'); sec.innerHTML = ''; this.roster = m.startRoster({ canvas: cv, list: this.menu.querySelector('.mbody'), root: sec }); });

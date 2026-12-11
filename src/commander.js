@@ -744,7 +744,7 @@ export class Commander {
     if (stars >= 2) this.pr.beat(here); // its name shows on the globe from now on
     if (this.pr.level > r.level) { r.level = this.pr.level; r.levelUp = r.level > r.before; } // a new town: a level with it
     const done = at === PATH.length - 1 && stars >= 2; // the last town held: the road is done
-    const road = at < 0 ? '' : done ? '<div class="lvl">That was the last town. Every town on the road came through: you beat My Little Disaster</div>' : opened ? '<div class="lvl">New town open: ' + PLACES[opened].name + '</div>' : nextKey && !nextOpen ? '<div class="xp">Win with two stars to open ' + PLACES[nextKey].name + '</div>' : '';
+    const road = at < 0 ? '' : done ? '<div class="lvl">That was the last town. Every town on the road came through: you beat Pocket Heroes</div>' : opened ? '<div class="lvl">New town open: ' + PLACES[opened].name + '</div>' : nextKey && !nextOpen ? '<div class="xp">Win with two stars to open ' + PLACES[nextKey].name + '</div>' : '';
     const xpLine = '<div class="xp">+' + r.xp.toLocaleString() + ' XP · level ' + r.level + (this.pr.nextXp ? ' · ' + (this.pr.nextXp - this.pr.xp).toLocaleString() + ' to next' : '') + '</div>' +
       (r.levelUp ? '<div class="lvl">Level up! Commander level ' + r.level + this.g.nextUnlockText(r.level) + '</div>' : '');
     g.endScreen(this.end, '<h2>' + title + '</h2><div>' + sub + '</div>' +
